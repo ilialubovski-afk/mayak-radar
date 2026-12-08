@@ -1,7 +1,6 @@
 package com.mayak.radar
 
 import android.Manifest
-import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,7 +9,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import com.mayak.radar.notifications.MayakNotificationManager
 import com.mayak.radar.ui.screens.MayakApp
 import com.mayak.radar.ui.theme.MayakTheme
 import com.mayak.radar.viewmodel.MayakViewModel
@@ -28,29 +26,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        handleIntent(intent)
         requestRuntimePermissions()
 
         setContent {
             val state by viewModel.ui.collectAsState()
-            MayakTheme(themeMode = state.themeMode) {
+            MayakTheme(
+                themeMode = state.themeMode,
+                isRtl = state.language.isRtl
+            ) {
                 MayakApp(
                     viewModel = viewModel,
-                    onRequestPermissions = { requestRuntimePermissions() }
+                    onRequestPermissions = { requestRuntimePermissions() },
+                    onExitApp = { viewModel.shutdownAndExit(this) }
                 )
             }
-        }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleIntent(intent)
-    }
-
-    private fun handleIntent(intent: Intent?) {
-        val threadId = intent?.getStringExtra(MayakNotificationManager.EXTRA_THREAD_ID)
-        if (!threadId.isNullOrBlank()) {
-            viewModel.openChat(threadId)
         }
     }
 

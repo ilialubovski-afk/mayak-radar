@@ -40,14 +40,6 @@ class AppPreferences(context: Context) {
         get() = if (prefs.getBoolean("mesh_only", false)) NetworkMode.MESH_ONLY else NetworkMode.HYBRID_AUTO
         set(value) = prefs.edit().putBoolean("mesh_only", value == NetworkMode.MESH_ONLY).apply()
 
-    var backgroundServiceEnabled: Boolean
-        get() = prefs.getBoolean("bg_service", true)
-        set(value) = prefs.edit().putBoolean("bg_service", value).apply()
-
-    var demoModeEnabled: Boolean
-        get() = prefs.getBoolean("demo_mode", true)
-        set(value) = prefs.edit().putBoolean("demo_mode", value).apply()
-
     var firebaseDbUrl: String
         get() = prefs.getString("firebase_db_url", "") ?: ""
         set(value) = prefs.edit().putString("firebase_db_url", value.trim().trimEnd('/')).apply()
@@ -65,10 +57,10 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit().putString("qr_caption", value).apply()
 
     var qrLinkMode: QrLinkMode
-        get() = QrLinkMode.fromKey(prefs.getString("qr_link_mode", QrLinkMode.TELEGRAM.key))
+        get() = QrLinkMode.fromKey(prefs.getString("qr_link_mode", QrLinkMode.SMS.key))
         set(value) = prefs.edit().putString("qr_link_mode", value.key).apply()
 
     var qrContactValue: String
-        get() = prefs.getString("qr_contact_value", "mayak_driver") ?: "mayak_driver"
+        get() = prefs.getString("qr_contact_value", "+79000000000") ?: "+79000000000"
         set(value) = prefs.edit().putString("qr_contact_value", value).apply()
 }

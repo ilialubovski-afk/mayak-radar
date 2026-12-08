@@ -11,7 +11,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowCompat
 import com.mayak.radar.model.ThemeMode
 
@@ -95,6 +97,7 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 fun MayakTheme(
     themeMode: ThemeMode,
+    isRtl: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val useDark = when (themeMode) {
@@ -104,6 +107,7 @@ fun MayakTheme(
     }
     val colors = if (useDark) DarkColorScheme else LightColorScheme
     val extended = if (useDark) DarkExtended else LightExtended
+    val layoutDir = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -120,7 +124,10 @@ fun MayakTheme(
         }
     }
 
-    CompositionLocalProvider(LocalMayakColors provides extended) {
+    CompositionLocalProvider(
+        LocalMayakColors provides extended,
+        LocalLayoutDirection provides layoutDir
+    ) {
         MaterialTheme(
             colorScheme = colors,
             content = content

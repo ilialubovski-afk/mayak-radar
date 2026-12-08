@@ -1,289 +1,82 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Mayak · Anonymous Car Chat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAYAK AUTO · Chat with Driver</title>
   <style>
-    :root {
-      --bg: #0b111a; --surface: #131c2b; --border: #1e293b;
-      --text: #f1f5f9; --muted: #94a3b8; --accent: #f59e0b; --accent-text: #1c1104;
-    }
-    [data-theme="light"] {
-      --bg: #f8fafc; --surface: #ffffff; --border: #e2e8f0;
-      --text: #0f172a; --muted: #64748b; --accent: #d97706; --accent-text: #ffffff;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; }
-    header {
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      padding: 14px 16px; display: flex; align-items: center; justify-content: space-between;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
-    .plate { font-family: ui-monospace, monospace; font-weight: 800; font-size: 16px; }
-    .sub { font-size: 11px; color: var(--muted); }
-    .theme-btn {
-      background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 6px 10px; font-size: 12px; cursor: pointer;
-    }
-    #messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
-    .msg { max-width: 82%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.4; }
-    .mine { align-self: flex-end; background: var(--accent); color: var(--accent-text); font-weight: 600; }
-    .peer { align-self: flex-start; background: var(--surface); border: 1px solid var(--border); }
-    .quick-row { display: flex; gap: 8px; overflow-x: auto; padding: 8px 12px; }
-    .chip {
-      white-space: nowrap; background: var(--surface); color: var(--text);
-      border: 1px solid var(--border); border-radius: 999px; padding: 7px 12px; font-size: 12px; cursor: pointer;
-    }
-    form { display: flex; gap: 8px; padding: 10px 12px 16px; background: var(--surface); border-top: 1px solid var(--border); }
-    input {
-      flex: 1; background: var(--bg); color: var(--text); border: 1px solid var(--border);
-      border-radius: 22px; padding: 10px 16px; font-size: 14px; outline: none;
-    }
-    button[type="submit"] {
-      background: var(--accent); color: var(--accent-text); border: none;
-      border-radius: 22px; padding: 0 18px; font-weight: 700; cursor: pointer;
-    }
-    .warn {
-      margin: 16px; padding: 14px; border-radius: 14px; background: rgba(245, 158, 11, 0.14);
-      border: 1px solid #f59e0b; font-size: 13px; line-height: 1.45;
-    }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0B111A; color: #F1F5F9; margin: 0; padding: 20px; display: flex; justify-content: center; }
+    .card { width: 100%; max-width: 440px; background: #131C2B; border: 1px solid #1E293B; border-radius: 20px; padding: 20px; }
+    .badge { color: #10B981; font-weight: 700; font-size: 13px; letter-spacing: 0.06em; }
+    h1 { font-size: 22px; margin: 8px 0 4px; }
+    p { color: #94A3B8; font-size: 14px; margin: 0 0 16px; }
+    .msgs { min-height: 160px; max-height: 300px; overflow-y: auto; background: #09121D; border-radius: 14px; padding: 12px; margin-bottom: 12px; }
+    .msg { background: #10B981; color: #022C22; padding: 8px 12px; border-radius: 12px; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; background: #09121D; border: 1px solid #283548; color: #F1F5F9; padding: 12px; border-radius: 12px; font-size: 14px; }
+    button { background: #10B981; color: #022C22; border: none; padding: 0 18px; border-radius: 12px; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="dot"></div>
-      <div>
-        <div class="plate" id="plateTitle">MAYAK AUTO</div>
-        <div class="sub" id="subTitle">Anonymous chat with driver</div>
-      </div>
-    </div>
-    <button class="theme-btn" id="themeBtn">☀️ / 🌙</button>
-  </header>
-
-  <div id="warnBox" class="warn" style="display:none;"></div>
-  <div id="messages"></div>
-  <div class="quick-row" id="quickRow"></div>
-
-  <form id="chatForm">
-    <input id="msgInput" type="text" maxlength="200" placeholder="Write to driver..." autocomplete="off" />
-    <button type="submit" id="sendBtn">Send</button>
-  </form>
-
+  <div class="card">
+    <div class="badge">MAYAK AUTO · DIRECT</div>
+    <h1 id="plateTitle">AUTO</h1>
+    <p>Anonymous chat with driver</p>
+    <div class="msgs" id="msgs"></div>
+    <form id="chatForm">
+      <input id="msgInput" type="text" maxlength="140" placeholder="Message..." required />
+      <button type="submit">Send</button>
+    </form>
+  </div>
   <script>
     const params = new URLSearchParams(location.search);
-    const room = params.get("room") || "demo";
-    const plate = params.get("plate") || "MAYAK AUTO";
-    const db = (params.get("db") || "").replace(/\/$/, "");
-    const lang = (params.get("lang") || navigator.language.slice(0, 2) || "en").toLowerCase();
+    const room = params.get('room') || 'qr_demo';
+    const plate = params.get('plate') || 'AUTO';
+    const db = (params.get('db') || '').replace(/\/$/, '');
+    document.getElementById('plateTitle').textContent = plate;
+    const msgsEl = document.getElementById('msgs');
 
-    const dict = {
-      ru: {
-        sub: "Анонимный чат с водителем · без номера телефона",
-        ph: "Напишите водителю...",
-        send: "Отправить",
-        noDb: "Облачная база Firebase ещё не подключена в приложении «Маяк» (Инструменты → Облако).",
-        quick: ["Вы перекрыли выезд, подойдите пожалуйста", "Горит свет / открыто окно", "Буду ждать у машины 5 мин"]
-      },
-      en: {
-        sub: "Anonymous chat with driver · no phone exposed",
-        ph: "Message the driver...",
-        send: "Send",
-        noDb: "Firebase Realtime Database URL is not configured in the Mayak app yet (Tools → Cloud).",
-        quick: ["Your car is blocking the exit, please come", "Lights left on / window open", "Waiting by the car for 5 min"]
-      },
-      es: {
-        sub: "Chat anónimo con el conductor · sin mostrar teléfono",
-        ph: "Escribe al conductor...",
-        send: "Enviar",
-        noDb: "La URL de Firebase aún no está configurada en la app Mayak (Ajustes → Nube).",
-        quick: ["Tu coche bloquea la salida, por favor ven", "Luces encendidas / ventana abierta", "Te espero junto al coche 5 min"]
-      },
-      fr: {
-        sub: "Chat anonyme avec le conducteur · sans numéro",
-        ph: "Écrire au conducteur...",
-        send: "Envoyer",
-        noDb: "L'URL Firebase n'est pas encore configurée dans l'app Mayak (Outils → Cloud).",
-        quick: ["Votre voiture bloque la sortie, merci de venir", "Phares allumés / fenêtre ouverte", "J'attends près de la voiture 5 min"]
-      },
-      de: {
-        sub: "Anonymer Chat mit dem Fahrer · ohne Telefonnummer",
-        ph: "Nachricht an den Fahrer...",
-        send: "Senden",
-        noDb: "Firebase-URL ist in der Mayak-App noch nicht hinterlegt (Tools → Cloud).",
-        quick: ["Ihr Auto blockiert die Ausfahrt, bitte kommen", "Licht ist noch an / Fenster offen", "Warte 5 Min. am Auto"]
-      },
-      it: {
-        sub: "Chat anonima con il conducente · nessun numero visibile",
-        ph: "Scrivi al conducente...",
-        send: "Invia",
-        noDb: "L'URL Firebase non è ancora configurato nell'app Mayak (Strumenti → Cloud).",
-        quick: ["La tua auto blocca l'uscita, per favore vieni", "Fari accesi / finestrino aperto", "Aspetto vicino all'auto 5 min"]
-      },
-      tr: {
-        sub: "Sürücüyle anonim sohbet · telefon numarası gizli",
-        ph: "Sürücüye yazın...",
-        send: "Gönder",
-        noDb: "Firebase URL henüz Mayak uygulamasında ayarlanmadı (Araçlar → Bulut).",
-        quick: ["Aracınız çıkışı kapatıyor, gelebilir misiniz?", "Farlar açık kalmış", "5 dk aracın yanında bekliyorum"]
-      },
-      pl: {
-        sub: "Anonimowy czat z kierowcą · bez numeru telefonu",
-        ph: "Napisz do kierowcy...",
-        send: "Wyślij",
-        noDb: "Adres Firebase nie jest jeszcze ustawiony w aplikacji Mayak (Narzędzia → Chmura).",
-        quick: ["Twoje auto blokuje wyjazd, proszę podejść", "Włączone światła / otwarte okno", "Czekam przy aucie 5 min"]
-      },
-      ar: {
-        rtl: true,
-        sub: "محادثة مجهولة مع السائق · بدون رقم هاتف",
-        ph: "اكتب رسالة للسائق...",
-        send: "إرسال",
-        noDb: "لم يتم إعداد رابط قاعدة بيانات Firebase في تطبيق Mayak بعد (الأدوات ← السحابة).",
-        quick: ["سيارتك تسد المخرج، يرجى الحضور", "الأضواء مضاءة أو النافذة مفتوحة", "أنتظر بجانب السيارة 5 دقائق"]
-      },
-      zh: {
-        sub: "与车主匿名聊天 · 无需暴露手机号",
-        ph: "给车主留言...",
-        send: "发送",
-        noDb: "尚未在 Mayak 应用中配置 Firebase 地址（工具 → 云端设置）。",
-        quick: ["您的车挡住出口了，请麻烦挪一下车", "车灯未关 / 车窗未关", "我在车旁等您5分钟"]
-      }
-    };
-    const L = dict[lang] || dict.en;
-    document.documentElement.lang = lang;
-    if (L.rtl) document.documentElement.dir = "rtl";
-
-    document.getElementById("plateTitle").textContent = plate;
-    document.getElementById("subTitle").textContent = L.sub;
-    document.getElementById("msgInput").placeholder = L.ph;
-    document.getElementById("sendBtn").textContent = L.send;
-
-    const visitorId = "WEB-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-    const seen = new Set();
-
-    if (window.matchMedia("(prefers-color-scheme: light)").matches) {
-      document.documentElement.setAttribute("data-theme", "light");
-    }
-    document.getElementById("themeBtn").onclick = () => {
-      const cur = document.documentElement.getAttribute("data-theme");
-      document.documentElement.setAttribute("data-theme", cur === "light" ? "dark" : "light");
-    };
-
-    const qRow = document.getElementById("quickRow");
-    L.quick.forEach(txt => {
-      const b = document.createElement("button");
-      b.className = "chip";
-      b.type = "button";
-      b.textContent = txt;
-      b.onclick = () => sendMessage(txt);
-      qRow.appendChild(b);
-    });
-
-    if (!db) {
-      const wb = document.getElementById("warnBox");
-      wb.style.display = "block";
-      wb.textContent = L.noDb;
-    }
-
-    function renderMsg(m) {
-      if (seen.has(m.id)) return;
-      seen.add(m.id);
-      const el = document.createElement("div");
-      el.className = "msg " + (m.senderId === visitorId ? "mine" : "peer");
-      el.textContent = m.text;
-      const list = document.getElementById("messages");
-      list.appendChild(el);
-      list.scrollTop = list.scrollHeight;
-    }
-
-
-    const NUM_WORDS = {
-      "ноль":1,"нуль":1,"один":1,"одна":1,"два":1,"две":1,"три":1,"четыре":1,"пять":1,"шесть":1,"семь":1,"восемь":1,"девять":1,
-      "десять":2,"одиннадцать":2,"двенадцать":2,"тринадцать":2,"четырнадцать":2,"пятнадцать":2,"шестнадцать":2,"семнадцать":2,"восемнадцать":2,"девятнадцать":2,
-      "двадцать":2,"тридцать":2,"сорок":2,"пятьдесят":2,"шестьдесят":2,"семьдесят":2,"восемьдесят":2,"девяносто":2,
-      "сто":3,"двести":3,"триста":3,"четыреста":3,"пятьсот":3,"шестьсот":3,"семьсот":3,"восемьсот":3,"девятьсот":3,
-      "zero":1,"one":1,"two":1,"three":1,"four":1,"five":1,"six":1,"seven":1,"eight":1,"nine":1
-    };
-    function checkModeration(txt) {
-      const low = txt.toLowerCase();
-      const collapsed = low.replace(/(?:^|\s)[a-zа-яё0-9@$!*](?:[\s.\-_*]+[a-zа-яё0-9@$!*]){2,}(?=\s|$)/g, m => m.replace(/[\s.\-_*]+/g, ""));
-      const mapZ = {a:"а","@":"а","4":"а",b:"в","6":"б",c:"с","$":"с",e:"е","ё":"е",h:"н",k:"к",m:"м",o:"о","0":"о",p:"р",t:"т",x:"х",y:"у",u:"у",i:"и","1":"и","!":"и",z:"з","3":"з",s:"с",v:"в"};
-      const normZ = collapsed.replace(/./g, ch => mapZ[ch] || ch).replace(/([а-я])\1{2,}/g, "$1");
-      const normE = normZ.replace(/з/g, "е");
-      const badRe = /(?:^|[^а-я])(ху[йяеиюё]|наху[йяе]|поху[йяе]|оху[еи]|пизд|бля[дт]?|еб[ауоеиялн]|муд[аои]к|сук[аиуео]|пидор|пидар|гандон|гондон|шлюх|мраз[ьи]|твар[ьи]|ублюд|сволоч|дебил|дибил|идиот|урод|придур|туп[оаы][йяе]|чмо|лох|коз[её]л|баран|даун)|\b(fuck|shit|bitch|asshole|kurwa|arschloch|siktir|puta|merde|cazzo)\b/i;
-      if (badRe.test(normZ) || badRe.test(normE) || /п[*#@_]{1,4}[дц]|х[*#@_]{1,2}[йяе]|с[*#@_]{1,2}к[аиу]/i.test(low)) {
-        return lang === "ru" ? "Цензура: маты и оскорбления запрещены" : "Profanity and insults are blocked";
-      }
-      if (/(?:\+?\d[\s\-()._/\\,]*){7,}/.test(low)) {
-        return lang === "ru" ? "Номера телефонов запрещены" : "Phone numbers are blocked";
-      }
-      const toks = low.split(/[\s,.;:!?()\[\]\-_/\\]+/).filter(Boolean);
-      let run = 0, maxRun = 0, gap = 0;
-      for (const tk of toks) {
-        const c = tk.replace(/^\+/, "");
-        const w = /^\d+$/.test(c) ? c.length : (NUM_WORDS[c] || 0);
-        if (w > 0) { run += w; gap = 0; if (run > maxRun) maxRun = run; }
-        else if (c === "плюс" || c === "plus" || c === "тире") continue;
-        else { gap++; if (gap > 1) run = 0; }
-      }
-      if (maxRun >= 7) return lang === "ru" ? "Номера телефонов буквами и через пробел запрещены" : "Spelled-out phone numbers are blocked";
-      if (/(https?:\/\/|www\.|t\.me\/|wa\.me\/|@[a-z0-9_]{3,})/i.test(low)) {
-        return lang === "ru" ? "Ссылки запрещены" : "Links are blocked";
-      }
-      return null;
-    }
-
-    async function sendMessage(text) {
-      const clean = text.trim();
-      if (!clean) return;
-      const err = checkModeration(clean);
-      if (err) {
-        const wb = document.getElementById("warnBox");
-        wb.style.display = "block";
-        wb.textContent = err;
-        return;
-      }
-      const msg = {
-        type: "CHAT",
-        id: "w_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
-        threadId: room,
-        senderId: visitorId,
-        text: clean,
-        quickReplyCode: "",
-        timestampMillis: Date.now()
-      };
-      renderMsg(msg);
-      if (!db) return;
-      await fetch(`${db}/rooms/${encodeURIComponent(room)}/messages/${msg.id}.json`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(msg)
-      });
-    }
-
-    async function poll() {
+    async function loadMessages() {
       if (!db) return;
       try {
         const res = await fetch(`${db}/rooms/${encodeURIComponent(room)}/messages.json`);
         const data = await res.json();
-        if (data) {
-          Object.values(data).sort((a, b) => a.timestampMillis - b.timestampMillis).forEach(renderMsg);
-        }
-      } catch (_) {}
+        if (!data) return;
+        msgsEl.innerHTML = '';
+        Object.values(data).sort((a, b) => a.timestampMillis - b.timestampMillis).forEach(m => {
+          const div = document.createElement('div');
+          div.className = 'msg';
+          div.textContent = m.text;
+          msgsEl.appendChild(div);
+        });
+      } catch (e) {}
     }
 
-    document.getElementById("chatForm").onsubmit = (e) => {
+    document.getElementById('chatForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const inp = document.getElementById("msgInput");
-      sendMessage(inp.value);
-      inp.value = "";
-    };
+      const input = document.getElementById('msgInput');
+      const text = input.value.trim();
+      if (!text || !db) return;
+      const id = 'web_' + Date.now();
+      await fetch(`${db}/rooms/${encodeURIComponent(room)}/messages/${id}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type: 'CHAT',
+          id,
+          threadId: room,
+          senderId: 'WEB-SCANNER',
+          text,
+          quickReplyCode: '',
+          timestampMillis: Date.now()
+        })
+      });
+      input.value = '';
+      loadMessages();
+    });
 
-    poll();
-    setInterval(poll, 3000);
+    loadMessages();
+    setInterval(loadMessages, 4000);
   </script>
 </body>
 </html>

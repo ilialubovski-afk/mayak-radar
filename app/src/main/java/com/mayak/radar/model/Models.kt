@@ -11,20 +11,18 @@ enum class AppLanguage(
 ) {
     RU("ru", "RU", "Русский"),
     EN("en", "EN", "English"),
+    TR("tr", "TR", "Türkçe"),
+    DE("de", "DE", "Deutsch"),
+    AR("ar", "AR", "العربية", isRtl = true),
     ES("es", "ES", "Español"),
     FR("fr", "FR", "Français"),
-    DE("de", "DE", "Deutsch"),
-    IT("it", "IT", "Italiano"),
-    TR("tr", "TR", "Türkçe"),
-    PL("pl", "PL", "Polski"),
-    AR("ar", "AR", "العربية", isRtl = true),
-    ZH("zh", "ZH", "中文");
+    KA("ka", "KA", "ქართული"),
+    ZH("zh", "ZH", "中文"),
+    UK("uk", "UK", "Українська");
 
     companion object {
-        fun fromCode(code: String?): AppLanguage {
-            val base = code?.lowercase()?.substringBefore("-")?.substringBefore("_")
-            return entries.firstOrNull { it.code == base } ?: EN
-        }
+        fun fromCode(code: String?): AppLanguage =
+            entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: RU
     }
 }
 
@@ -69,14 +67,15 @@ enum class TransportChannel(val key: String) {
 }
 
 enum class QrLinkMode(val key: String) {
+    SMS("sms"),
     TELEGRAM("telegram"),
     WHATSAPP("whatsapp"),
-    CUSTOM_URL("custom_url"),
-    ANONYMOUS_WEB("anonymous_web");
+    ANONYMOUS_WEB("anonymous_web"),
+    CUSTOM_URL("custom_url");
 
     companion object {
         fun fromKey(key: String?): QrLinkMode =
-            entries.firstOrNull { it.key == key } ?: TELEGRAM
+            entries.firstOrNull { it.key == key } ?: SMS
     }
 }
 
@@ -94,10 +93,8 @@ data class RadarSignal(
     val hops: Int = 0,
     val angleDeg: Float = (0..359).random().toFloat(),
     val isMine: Boolean = false,
-    val isDemo: Boolean = false,
     val lat: Double = 0.0,
-    val lng: Double = 0.0,
-    val reportedCount: Int = 0
+    val lng: Double = 0.0
 ) {
     fun remainingMinutes(now: Long = System.currentTimeMillis()): Int {
         val diff = expiresAtMillis - now

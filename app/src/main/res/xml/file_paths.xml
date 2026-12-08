@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <cache-path name="shared_qr" path="qr_plates/" />
+    <cache-path name="qr_plates" path="qr_plates/" />
 </paths>

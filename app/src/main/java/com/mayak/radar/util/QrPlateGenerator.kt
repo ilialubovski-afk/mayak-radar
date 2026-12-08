@@ -18,6 +18,7 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import com.mayak.radar.i18n.Strings
 import com.mayak.radar.model.AppLanguage
 import com.mayak.radar.model.QrLinkMode
 import java.io.File
@@ -37,6 +38,12 @@ object QrPlateGenerator {
     ): String {
         val clean = contactValue.trim()
         return when (mode) {
+            QrLinkMode.SMS -> {
+                val phone = clean.filter { it.isDigit() || it == '+' }.ifBlank { "+79000000000" }
+                val plate = plateNumber.uppercase().ifBlank { "AUTO" }
+                val body = Strings.t("qr_sms_prefill", language).format(plate)
+                "smsto:$phone:$body"
+            }
             QrLinkMode.TELEGRAM -> {
                 val user = clean.removePrefix("@").removePrefix("https://t.me/").ifBlank { "telegram" }
                 "https://t.me/$user"
@@ -163,7 +170,7 @@ object QrPlateGenerator {
             textSize = 28f
             textAlign = Paint.Align.CENTER
         }
-        canvas.drawText("No phone number exposed · Scan with camera", width / 2f, height - 92f, footPaint)
+        canvas.drawText("Scan with camera · Direct offline SMS", width / 2f, height - 92f, footPaint)
         return bmp
     }
 

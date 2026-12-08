@@ -3,21 +3,6 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val firebaseDbUrl: String = (
-    project.findProperty("MAYAK_FIREBASE_URL")?.toString()
-        ?: System.getenv("MAYAK_FIREBASE_URL")
-        ?: ""
-    ).trim().trimEnd('/')
-
-val webQrChatUrl: String = (
-    project.findProperty("MAYAK_WEB_QR_URL")?.toString()
-        ?: System.getenv("MAYAK_WEB_QR_URL")
-        ?: ""
-    ).trim()
-
-fun escapeForBuildConfig(value: String): String =
-    value.replace("\\", "\\\\").replace("\"", "\\\"")
-
 android {
     namespace = "com.mayak.radar"
     compileSdk = 34
@@ -27,10 +12,7 @@ android {
         minSdk = 26
         targetSdk = 34
         versionCode = 4
-        versionName = "1.3.0"
-
-        buildConfigField("String", "FIREBASE_DB_URL", "\"${escapeForBuildConfig(firebaseDbUrl)}\"")
-        buildConfigField("String", "WEB_QR_BASE_URL", "\"${escapeForBuildConfig(webQrChatUrl)}\"")
+        versionName = "1.4.0"
 
         vectorDrawables {
             useSupportLibrary = true
@@ -40,6 +22,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -87,18 +70,18 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
 
-    // Android Auto (Car App Library — POI & Messaging Notifications)
-    implementation("androidx.car.app:app:1.4.0")
-
     // Offline Bluetooth + Wi-Fi Direct Mesh (Google Nearby Connections)
     implementation("com.google.android.gms:play-services-nearby:19.3.0")
     // GPS Location for Online Hybrid Mode
     implementation("com.google.android.gms:play-services-location:21.3.0")
 
+    // Android Auto Car App Library
+    implementation("androidx.car.app:app:1.4.0")
+
     // Real Scannable QR Code Generation (ZXing)
     implementation("com.google.zxing:core:3.5.3")
 
-    // Lightweight HTTP client for Online GPS & Anonymous Web QR Chat (Firebase RTDB REST)
+    // Lightweight HTTP client for Online GPS & Web QR Chat (Firebase RTDB REST)
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // Coroutines

@@ -1,3 +1,4 @@
 -keep class com.mayak.radar.model.** { *; }
+-keep class com.mayak.radar.auto.** { *; }
 -dontwarn okhttp3.**
 -dontwarn okio.**

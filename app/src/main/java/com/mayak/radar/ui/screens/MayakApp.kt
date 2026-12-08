@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ExitToApp
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bluetooth
@@ -44,6 +45,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Sensors
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -51,11 +53,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
@@ -104,21 +101,19 @@ import com.mayak.radar.model.RadarSignal
 import com.mayak.radar.model.SignalCategory
 import com.mayak.radar.model.ThemeMode
 import com.mayak.radar.model.TransportChannel
-import com.mayak.radar.network.InternetTransport
 import com.mayak.radar.ui.components.RadarView
 import com.mayak.radar.ui.theme.LocalMayakColors
 import com.mayak.radar.util.AntiSpam
 import com.mayak.radar.util.QrPlateGenerator
-import com.mayak.radar.data.MayakUiState
-import com.mayak.radar.notifications.MayakNotificationManager
-import androidx.compose.material.icons.rounded.VolumeUp
+import com.mayak.radar.viewmodel.MayakUiState
 import com.mayak.radar.viewmodel.MayakViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MayakApp(
     viewModel: MayakViewModel,
-    onRequestPermissions: () -> Unit
+    onRequestPermissions: () -> Unit,
+    onExitApp: () -> Unit
 ) {
     val state by viewModel.ui.collectAsState()
     val ext = LocalMayakColors.current
@@ -126,8 +121,6 @@ fun MayakApp(
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showCreateSheet by remember { mutableStateOf(false) }
-    var showLangMenu by remember { mutableStateOf(false) }
-    val layoutDir = if (state.language.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
 
     LaunchedEffect(state.toastMessage) {
         val msg = state.toastMessage
@@ -137,7 +130,6 @@ fun MayakApp(
         }
     }
 
-    CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
     val activeThread = state.chats.firstOrNull { it.id == state.activeChatId }
     if (activeThread != null) {
         ChatRoomScreen(
@@ -147,7 +139,7 @@ fun MayakApp(
             onSend = { text, qr -> viewModel.sendChatMessage(activeThread.id, text, qr) },
             onSolveAndErase = { viewModel.solveAndEraseChat(activeThread.id) }
         )
-        return@CompositionLocalProvider
+        return
     }
 
     Scaffold(
@@ -163,7 +155,7 @@ fun MayakApp(
                             modifier = Modifier
                                 .size(10.dp)
                                 .clip(CircleShape)
-                                .background(if (state.isUsingMeshOnly) ext.meshAmber else ext.onlineGreen)
+                                .background(if (state.isUsingMesh) ext.meshAmber else ext.onlineGreen)
                         )
                         Spacer(Modifier.width(8.dp))
                         Column {
@@ -172,20 +164,15 @@ fun MayakApp(
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold
                             )
-                            val transportTag = when (state.internetTransport) {
-                                InternetTransport.WIFI -> "Wi-Fi"
-                                InternetTransport.CELLULAR -> "4G/5G"
-                                else -> "GPS"
-                            }
-                            val modeTitle = if (state.isUsingMeshOnly) {
+                            val modeTitle = if (state.isUsingMesh) {
                                 "${Strings.t("status_mesh", state.language)} · ${state.meshPeers} ${Strings.t("peers_short", state.language)}"
                             } else {
-                                "${Strings.t("status_online", state.language)} ($transportTag + Mesh)"
+                                Strings.t("status_online", state.language)
                             }
                             Text(
                                 text = modeTitle,
                                 fontSize = 11.sp,
-                                color = if (state.isUsingMeshOnly) ext.meshAmber else ext.onlineGreen,
+                                color = if (state.isUsingMesh) ext.meshAmber else ext.onlineGreen,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -194,7 +181,7 @@ fun MayakApp(
                 actions = {
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = (if (state.isUsingMeshOnly) ext.meshAmber else ext.onlineGreen).copy(alpha = 0.14f),
+                        color = (if (state.isUsingMesh) ext.meshAmber else ext.onlineGreen).copy(alpha = 0.14f),
                         modifier = Modifier
                             .padding(end = 4.dp)
                             .clickable {
@@ -208,66 +195,34 @@ fun MayakApp(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = if (state.isUsingMeshOnly) Icons.Rounded.Bluetooth else Icons.Rounded.Public,
+                                imageVector = if (state.isUsingMesh) Icons.Rounded.Bluetooth else Icons.Rounded.Public,
                                 contentDescription = null,
-                                tint = if (state.isUsingMeshOnly) ext.meshAmber else ext.onlineGreen,
+                                tint = if (state.isUsingMesh) ext.meshAmber else ext.onlineGreen,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(Modifier.width(4.dp))
-                            val pillLabel = if (state.isUsingMeshOnly) {
-                                if (state.networkMode == NetworkMode.MESH_ONLY) "Mesh" else "Auto·Mesh"
-                            } else {
-                                when (state.internetTransport) {
-                                    InternetTransport.WIFI -> "Auto·Wi-Fi"
-                                    InternetTransport.CELLULAR -> "Auto·4G"
-                                    else -> "Auto·GPS"
-                                }
-                            }
                             Text(
-                                text = pillLabel,
+                                text = if (state.isUsingMesh) "Mesh" else "GPS",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (state.isUsingMeshOnly) ext.meshAmber else ext.onlineGreen
+                                color = if (state.isUsingMesh) ext.meshAmber else ext.onlineGreen
                             )
                         }
                     }
 
-                    Box {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier
-                                .padding(end = 2.dp)
-                                .clickable { showLangMenu = true }
-                        ) {
-                            Text(
-                                text = state.language.label,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = showLangMenu,
-                            onDismissRequest = { showLangMenu = false }
-                        ) {
-                            AppLanguage.entries.forEach { lang ->
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = "${lang.label} · ${lang.nativeName}",
-                                            fontWeight = if (lang == state.language) FontWeight.Bold else FontWeight.Normal,
-                                            color = if (lang == state.language) MaterialTheme.colorScheme.primary
-                                            else MaterialTheme.colorScheme.onSurface
-                                        )
-                                    },
-                                    onClick = {
-                                        viewModel.setLanguage(lang)
-                                        showLangMenu = false
-                                    }
-                                )
-                            }
-                        }
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        modifier = Modifier
+                            .padding(end = 2.dp)
+                            .clickable { viewModel.cycleLanguage() }
+                    ) {
+                        Text(
+                            text = state.language.label,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp)
+                        )
                     }
 
                     IconButton(onClick = { viewModel.toggleLightDark() }) {
@@ -345,9 +300,9 @@ fun MayakApp(
                     onSetMeshOnly = { meshOnly ->
                         viewModel.setNetworkMode(if (meshOnly) NetworkMode.MESH_ONLY else NetworkMode.HYBRID_AUTO)
                     },
-                    onSetBgService = viewModel::setBackgroundServiceEnabled,
-                    onSetDemo = viewModel::setDemoMode,
-                    onRequestPermissions = onRequestPermissions
+                    onSaveCloud = viewModel::saveCloudSettings,
+                    onRequestPermissions = onRequestPermissions,
+                    onExitApp = onExitApp
                 )
             }
         }
@@ -362,7 +317,6 @@ fun MayakApp(
                 showCreateSheet = false
             }
         )
-    }
     }
 }
 
@@ -387,8 +341,8 @@ private fun RadarTabScreen(
         item {
             RadarView(
                 signals = filtered,
-                isMeshMode = state.isUsingMeshOnly,
-                rangeLabel = if (state.isUsingMeshOnly) "Bluetooth / Wi-Fi Direct · 30–100m" else "Hybrid GPS · 300m"
+                isMeshMode = state.isUsingMesh,
+                rangeLabel = if (state.isUsingMesh) "Bluetooth / Wi-Fi Direct · 30–100m" else "Hybrid GPS · 300m"
             )
         }
 
@@ -600,7 +554,7 @@ private fun CreateSignalSheet(
     var selectedPreset by remember { mutableStateOf<String?>(null) }
     var customText by remember { mutableStateOf("") }
     var ttlMinutes by remember { mutableIntStateOf(60) }
-    var blockReasonKey by remember { mutableStateOf<String?>(null) }
+    var spamError by remember { mutableStateOf(false) }
 
     val presetsForCat = remember(selectedCat) {
         Strings.OFFLINE_PRESETS.filter { it.category == selectedCat }
@@ -668,7 +622,7 @@ private fun CreateSignalSheet(
                         .clickable {
                             selectedPreset = if (isSelected) null else preset.code
                             if (selectedPreset != null) customText = ""
-                            blockReasonKey = null
+                            spamError = false
                         }
                 ) {
                     Text(
@@ -686,14 +640,14 @@ private fun CreateSignalSheet(
                     if (it.length <= 140) {
                         customText = it
                         if (it.isNotBlank()) selectedPreset = null
-                        blockReasonKey = AntiSpam.validate(it).stringKey
+                        spamError = AntiSpam.containsForbiddenContent(it)
                     }
                 },
                 label = { Text(Strings.t("custom_text_hint", lang), fontSize = 12.sp) },
-                isError = blockReasonKey != null,
+                isError = spamError,
                 supportingText = {
-                    if (blockReasonKey != null) {
-                        Text(Strings.t(blockReasonKey!!, lang), color = MaterialTheme.colorScheme.error)
+                    if (spamError) {
+                        Text(Strings.t("antispam_blocked", lang), color = MaterialTheme.colorScheme.error)
                     } else {
                         Text("${customText.length}/140")
                     }
@@ -721,11 +675,11 @@ private fun CreateSignalSheet(
 
             Button(
                 onClick = {
-                    if (blockReasonKey == null && (selectedPreset != null || customText.isNotBlank())) {
+                    if (!spamError && (selectedPreset != null || customText.isNotBlank())) {
                         onSend(selectedCat, selectedPreset, customText, ttlMinutes)
                     }
                 },
-                enabled = blockReasonKey == null && (selectedPreset != null || customText.isNotBlank()),
+                enabled = !spamError && (selectedPreset != null || customText.isNotBlank()),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp),
@@ -804,7 +758,6 @@ private fun ChatRoomScreen(
 ) {
     val ext = LocalMayakColors.current
     var draft by remember { mutableStateOf("") }
-    var chatBlockKey by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         topBar = {
@@ -912,18 +865,6 @@ private fun ChatRoomScreen(
                 }
             }
 
-            if (chatBlockKey != null) {
-                Text(
-                    text = Strings.t(chatBlockKey!!, lang),
-                    color = MaterialTheme.colorScheme.error,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface)
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
-                )
-            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -933,11 +874,7 @@ private fun ChatRoomScreen(
             ) {
                 OutlinedTextField(
                     value = draft,
-                    onValueChange = {
-                        draft = it
-                        chatBlockKey = AntiSpam.validate(it).stringKey
-                    },
-                    isError = chatBlockKey != null,
+                    onValueChange = { draft = it },
                     placeholder = { Text(Strings.t("message_hint", lang)) },
                     modifier = Modifier.weight(1f),
                     singleLine = true,
@@ -946,29 +883,20 @@ private fun ChatRoomScreen(
                 Spacer(Modifier.width(8.dp))
                 IconButton(
                     onClick = {
-                        val check = AntiSpam.validate(draft)
-                        if (draft.isNotBlank() && check.isAllowed) {
+                        if (draft.isNotBlank()) {
                             onSend(draft, null)
                             draft = ""
-                            chatBlockKey = null
-                        } else {
-                            chatBlockKey = check.stringKey
                         }
                     },
-                    enabled = draft.isNotBlank() && chatBlockKey == null,
                     modifier = Modifier
                         .size(46.dp)
                         .clip(CircleShape)
-                        .background(
-                            if (draft.isNotBlank() && chatBlockKey == null) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceVariant
-                        )
+                        .background(MaterialTheme.colorScheme.primary)
                 ) {
                     Icon(
                         Icons.AutoMirrored.Rounded.Send,
                         contentDescription = "Send",
-                        tint = if (draft.isNotBlank() && chatBlockKey == null) MaterialTheme.colorScheme.onPrimary
-                        else ext.textMuted
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }
@@ -983,13 +911,15 @@ private fun ToolsTabScreen(
     onSetTheme: (ThemeMode) -> Unit,
     onSetLang: (AppLanguage) -> Unit,
     onSetMeshOnly: (Boolean) -> Unit,
-    onSetBgService: (Boolean) -> Unit,
-    onSetDemo: (Boolean) -> Unit,
-    onRequestPermissions: () -> Unit
+    onSaveCloud: (String, String) -> Unit,
+    onRequestPermissions: () -> Unit,
+    onExitApp: () -> Unit
 ) {
     val context = LocalContext.current
     val ext = LocalMayakColors.current
 
+    var dbInput by remember(state.firebaseDbUrl) { mutableStateOf(state.firebaseDbUrl) }
+    var webInput by remember(state.webQrBaseUrl) { mutableStateOf(state.webQrBaseUrl) }
     var savedBanner by remember { mutableStateOf(false) }
 
     val qrTargetUrl = remember(
@@ -1023,7 +953,7 @@ private fun ToolsTabScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // 1. REAL SCANNABLE QR AUTO PLATE GENERATOR (BOTH MODES)
+        // 1. REAL SCANNABLE QR AUTO PLATE GENERATOR (SMS PRIMARY MODE)
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1050,6 +980,7 @@ private fun ToolsTabScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     listOf(
+                        QrLinkMode.SMS to Strings.t("qr_mode_sms", state.language),
                         QrLinkMode.TELEGRAM to Strings.t("qr_mode_tg", state.language),
                         QrLinkMode.WHATSAPP to Strings.t("qr_mode_wa", state.language),
                         QrLinkMode.ANONYMOUS_WEB to Strings.t("qr_mode_anon", state.language),
@@ -1058,6 +989,9 @@ private fun ToolsTabScreen(
                         FilterChip(
                             selected = state.qrLinkMode == mode,
                             onClick = { onUpdateQr(state.qrPlateNumber, state.qrCaption, mode, state.qrContactValue) },
+                            leadingIcon = if (mode == QrLinkMode.SMS) {
+                                { Icon(Icons.Rounded.Sms, null, modifier = Modifier.size(15.dp)) }
+                            } else null,
                             label = { Text(label, fontSize = 12.sp) }
                         )
                     }
@@ -1109,6 +1043,14 @@ private fun ToolsTabScreen(
                     }
                 }
 
+                if (state.qrLinkMode == QrLinkMode.SMS) {
+                    Text(
+                        text = Strings.t("qr_sms_info", state.language),
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+
                 if (state.qrLinkMode == QrLinkMode.ANONYMOUS_WEB) {
                     Text(
                         text = Strings.t("qr_anon_info", state.language),
@@ -1117,6 +1059,7 @@ private fun ToolsTabScreen(
                     )
                 } else {
                     val contactHint = when (state.qrLinkMode) {
+                        QrLinkMode.SMS -> Strings.t("qr_contact_sms", state.language)
                         QrLinkMode.TELEGRAM -> Strings.t("qr_contact_tg", state.language)
                         QrLinkMode.WHATSAPP -> Strings.t("qr_contact_wa", state.language)
                         else -> Strings.t("qr_contact_url", state.language)
@@ -1195,7 +1138,7 @@ private fun ToolsTabScreen(
             }
         }
 
-        // 2. THEME SWITCHER (DARK + LIGHT + SYSTEM) & LANGUAGE
+        // 2. THEME SWITCHER & 10 LANGUAGES
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1235,7 +1178,7 @@ private fun ToolsTabScreen(
             }
         }
 
-        // 3. HYBRID NETWORK & PERMISSIONS
+        // 3. HYBRID NETWORK & PERMISSIONS (Demo toggle removed in v1.4)
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -1260,38 +1203,6 @@ private fun ToolsTabScreen(
                     )
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        Strings.t("bg_service_switch", state.language),
-                        fontSize = 13.sp,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp)
-                    )
-                    Switch(
-                        checked = state.backgroundServiceEnabled,
-                        onCheckedChange = onSetBgService
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        Strings.t("demo_signals_switch", state.language),
-                        fontSize = 13.sp,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp)
-                    )
-                    Switch(
-                        checked = state.demoModeEnabled,
-                        onCheckedChange = onSetDemo
-                    )
-                }
-
                 OutlinedButton(
                     onClick = onRequestPermissions,
                     modifier = Modifier.fillMaxWidth(),
@@ -1304,35 +1215,74 @@ private fun ToolsTabScreen(
             }
         }
 
-
-
-        // 4. SIGNATURE SOUNDS (R1 + C2) & ANDROID AUTO STATUS
+        // 4. CLOUD BACKEND SETTINGS
         Card(
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = BorderStroke(1.dp, ext.cardBorder)
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(Strings.t("sound_test_title", state.language), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    OutlinedButton(
-                        onClick = { MayakNotificationManager.previewSound(context, isChatC2 = false) },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Rounded.VolumeUp, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(Strings.t("sound_test_r1", state.language), fontSize = 12.sp)
-                    }
-                    OutlinedButton(
-                        onClick = { MayakNotificationManager.previewSound(context, isChatC2 = true) },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Rounded.VolumeUp, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(Strings.t("sound_test_c2", state.language), fontSize = 12.sp)
-                    }
+                Text(Strings.t("backend_title", state.language), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("Device ID: ${state.deviceId}", fontSize = 11.sp, color = ext.textMuted)
+
+                OutlinedTextField(
+                    value = dbInput,
+                    onValueChange = { dbInput = it },
+                    label = { Text("Firebase Realtime DB URL", fontSize = 12.sp) },
+                    placeholder = { Text(Strings.t("firebase_url_hint", state.language), fontSize = 11.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                OutlinedTextField(
+                    value = webInput,
+                    onValueChange = { webInput = it },
+                    label = { Text("Web QR Chat URL (GitHub Pages)", fontSize = 12.sp) },
+                    placeholder = { Text(Strings.t("web_chat_url_hint", state.language), fontSize = 11.sp) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Button(
+                    onClick = { onSaveCloud(dbInput, webInput) },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(Strings.t("save_cloud", state.language))
+                }
+            }
+        }
+
+        // 5. FULL SHUTDOWN & EXIT BUTTON (New in v1.4)
+        Card(
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = Strings.t("exit_app", state.language),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = MaterialTheme.colorScheme.error
+                )
+                Text(
+                    text = Strings.t("exit_app_desc", state.language),
+                    fontSize = 12.sp,
+                    color = ext.textMuted
+                )
+                Button(
+                    onClick = onExitApp,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.ExitToApp, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(Strings.t("exit_app", state.language), fontWeight = FontWeight.Bold)
                 }
             }
         }
