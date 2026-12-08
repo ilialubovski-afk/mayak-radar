@@ -1,4 +1,4 @@
-name: Build Mayak APK
+name: Build Mayak APK v1.4
 
 on:
   push:
@@ -19,23 +19,21 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Gradle 8.7
-        uses: gradle/actions/setup-gradle@v4
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK (with Android Auto, R1+C2 Sounds & Cloud Auto-Inject)
-        env:
-          MAYAK_FIREBASE_URL: ${{ secrets.MAYAK_FIREBASE_URL }}
-          MAYAK_WEB_QR_URL: ${{ secrets.MAYAK_WEB_QR_URL || format('https://{0}.github.io/{1}/web-qr-chat/', github.repository_owner, github.event.repository.name) }}
-        run: gradle assembleDebug --stacktrace
+      - name: Build Release APK
+        run: gradle assembleRelease --no-daemon
 
       - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/mayak-radar-v1.3.apk
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/mayak-radar-v1.4.apk
 
-      - name: Upload APK Artifact
+      - name: Upload Mayak v1.4 APK
         uses: actions/upload-artifact@v4
         with:
-          name: mayak-radar-apk
-          path: app/build/outputs/apk/debug/mayak-radar-v1.3.apk
-          retention-days: 30
+          name: mayak-radar-v1.4-apk
+          path: dist/mayak-radar-v1.4.apk
