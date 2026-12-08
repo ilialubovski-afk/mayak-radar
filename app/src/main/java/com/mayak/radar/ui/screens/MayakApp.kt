@@ -165,7 +165,7 @@ fun MayakApp(
                                 fontWeight = FontWeight.Bold
                             )
                             val modeTitle = if (state.isUsingMesh) {
-                                "${Strings.t("status_mesh", state.language)} · ${state.meshPeers} ${Strings.t("peers_short", state.language)}"
+                                "${Strings.t("status_mesh", state.language)} · ${state.meshPeers}${Strings.t("peers_short", state.language)}"
                             } else {
                                 Strings.t("status_online", state.language)
                             }
@@ -467,7 +467,7 @@ private fun SignalCard(
                 }
 
                 Text(
-                    text = "${signal.remainingMinutes()} ${Strings.t("min_left", lang)}",
+                    text = "${signal.remainingMinutes()}${Strings.t("min_left", lang)}",
                     fontSize = 11.sp,
                     color = ext.textMuted,
                     fontWeight = FontWeight.Medium
@@ -783,7 +783,7 @@ private fun ChatRoomScreen(
                             TransportChannel.BT_MESH_RELAY -> Strings.t("channel_mesh", lang)
                             TransportChannel.QR_WEB -> Strings.t("channel_qr", lang)
                         }
-                        Text("${thread.peerLabel} · $ch", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
+                        Text("${thread.peerLabel} ·$ch", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary)
                     }
                 },
                 actions = {
@@ -921,6 +921,8 @@ private fun ToolsTabScreen(
     var dbInput by remember(state.firebaseDbUrl) { mutableStateOf(state.firebaseDbUrl) }
     var webInput by remember(state.webQrBaseUrl) { mutableStateOf(state.webQrBaseUrl) }
     var savedBanner by remember { mutableStateOf(false) }
+    var cloudMenuTapCount by remember { mutableIntStateOf(0) }
+    val showCloudSettings = cloudMenuTapCount >= 5
 
     val qrTargetUrl = remember(
         state.qrLinkMode,
@@ -979,314 +981,3 @@ private fun ToolsTabScreen(
                         .horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    listOf(
-                        QrLinkMode.SMS to Strings.t("qr_mode_sms", state.language),
-                        QrLinkMode.TELEGRAM to Strings.t("qr_mode_tg", state.language),
-                        QrLinkMode.WHATSAPP to Strings.t("qr_mode_wa", state.language),
-                        QrLinkMode.ANONYMOUS_WEB to Strings.t("qr_mode_anon", state.language),
-                        QrLinkMode.CUSTOM_URL to Strings.t("qr_mode_url", state.language)
-                    ).forEach { (mode, label) ->
-                        FilterChip(
-                            selected = state.qrLinkMode == mode,
-                            onClick = { onUpdateQr(state.qrPlateNumber, state.qrCaption, mode, state.qrContactValue) },
-                            leadingIcon = if (mode == QrLinkMode.SMS) {
-                                { Icon(Icons.Rounded.Sms, null, modifier = Modifier.size(15.dp)) }
-                            } else null,
-                            label = { Text(label, fontSize = 12.sp) }
-                        )
-                    }
-                }
-
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (ext.isDark) Color(0xFF09121D) else Color(0xFFF8FAFC),
-                    border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = state.qrPlateNumber.uppercase().ifBlank { "A 777 MP" },
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 20.sp
-                        )
-                        Spacer(Modifier.height(10.dp))
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Color.White)
-                                .padding(10.dp)
-                        ) {
-                            Image(
-                                bitmap = qrBitmap.asImageBitmap(),
-                                contentDescription = "Scannable QR Code",
-                                modifier = Modifier.size(176.dp)
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            text = state.qrCaption,
-                            fontSize = 12.sp,
-                            color = ext.textMuted
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = qrTargetUrl,
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.primary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                if (state.qrLinkMode == QrLinkMode.SMS) {
-                    Text(
-                        text = Strings.t("qr_sms_info", state.language),
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-
-                if (state.qrLinkMode == QrLinkMode.ANONYMOUS_WEB) {
-                    Text(
-                        text = Strings.t("qr_anon_info", state.language),
-                        fontSize = 12.sp,
-                        color = ext.textMuted
-                    )
-                } else {
-                    val contactHint = when (state.qrLinkMode) {
-                        QrLinkMode.SMS -> Strings.t("qr_contact_sms", state.language)
-                        QrLinkMode.TELEGRAM -> Strings.t("qr_contact_tg", state.language)
-                        QrLinkMode.WHATSAPP -> Strings.t("qr_contact_wa", state.language)
-                        else -> Strings.t("qr_contact_url", state.language)
-                    }
-                    OutlinedTextField(
-                        value = state.qrContactValue,
-                        onValueChange = { onUpdateQr(state.qrPlateNumber, state.qrCaption, state.qrLinkMode, it) },
-                        label = { Text(contactHint, fontSize = 12.sp) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                OutlinedTextField(
-                    value = state.qrPlateNumber,
-                    onValueChange = { onUpdateQr(it, state.qrCaption, state.qrLinkMode, state.qrContactValue) },
-                    label = { Text(Strings.t("qr_plate_hint", state.language), fontSize = 12.sp) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = state.qrCaption,
-                    onValueChange = { onUpdateQr(state.qrPlateNumber, it, state.qrLinkMode, state.qrContactValue) },
-                    label = { Text(Strings.t("qr_caption_hint", state.language), fontSize = 12.sp) },
-                    maxLines = 2,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Button(
-                        onClick = {
-                            val bmp = QrPlateGenerator.renderPrintablePlate(
-                                plateNumber = state.qrPlateNumber,
-                                caption = state.qrCaption,
-                                qrContent = qrTargetUrl,
-                                darkCard = ext.isDark
-                            )
-                            savedBanner = QrPlateGenerator.saveToGallery(context, bmp, state.qrPlateNumber)
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Rounded.Download, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(Strings.t("save_png", state.language), fontSize = 13.sp)
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            val bmp = QrPlateGenerator.renderPrintablePlate(
-                                plateNumber = state.qrPlateNumber,
-                                caption = state.qrCaption,
-                                qrContent = qrTargetUrl,
-                                darkCard = ext.isDark
-                            )
-                            QrPlateGenerator.sharePlate(context, bmp)
-                        },
-                        modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Icon(Icons.Rounded.Share, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(Strings.t("share", state.language), fontSize = 13.sp)
-                    }
-                }
-
-                if (savedBanner) {
-                    Text(
-                        text = Strings.t("saved_to_gallery", state.language),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-            }
-        }
-
-        // 2. THEME SWITCHER & 10 LANGUAGES
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, ext.cardBorder)
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(Strings.t("theme_title", state.language), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
-                        ThemeMode.DARK to Strings.t("theme_dark", state.language),
-                        ThemeMode.LIGHT to Strings.t("theme_light", state.language),
-                        ThemeMode.SYSTEM to Strings.t("theme_system", state.language)
-                    ).forEach { (mode, label) ->
-                        FilterChip(
-                            selected = state.themeMode == mode,
-                            onClick = { onSetTheme(mode) },
-                            label = { Text(label) }
-                        )
-                    }
-                }
-
-                Text(Strings.t("lang_title", state.language), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    AppLanguage.entries.forEach { lang ->
-                        FilterChip(
-                            selected = state.language == lang,
-                            onClick = { onSetLang(lang) },
-                            label = { Text("${lang.label} · ${lang.nativeName}") }
-                        )
-                    }
-                }
-            }
-        }
-
-        // 3. HYBRID NETWORK & PERMISSIONS (Demo toggle removed in v1.4)
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, ext.cardBorder)
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(Strings.t("network_title", state.language), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        Strings.t("mesh_only_switch", state.language),
-                        fontSize = 13.sp,
-                        modifier = Modifier.weight(1f).padding(end = 8.dp)
-                    )
-                    Switch(
-                        checked = state.networkMode == NetworkMode.MESH_ONLY,
-                        onCheckedChange = onSetMeshOnly
-                    )
-                }
-
-                OutlinedButton(
-                    onClick = onRequestPermissions,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.Rounded.Security, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(Strings.t("grant_permissions", state.language))
-                }
-            }
-        }
-
-        // 4. CLOUD BACKEND SETTINGS
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, ext.cardBorder)
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(Strings.t("backend_title", state.language), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text("Device ID: ${state.deviceId}", fontSize = 11.sp, color = ext.textMuted)
-
-                OutlinedTextField(
-                    value = dbInput,
-                    onValueChange = { dbInput = it },
-                    label = { Text("Firebase Realtime DB URL", fontSize = 12.sp) },
-                    placeholder = { Text(Strings.t("firebase_url_hint", state.language), fontSize = 11.sp) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = webInput,
-                    onValueChange = { webInput = it },
-                    label = { Text("Web QR Chat URL (GitHub Pages)", fontSize = 12.sp) },
-                    placeholder = { Text(Strings.t("web_chat_url_hint", state.language), fontSize = 11.sp) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Button(
-                    onClick = { onSaveCloud(dbInput, webInput) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(Strings.t("save_cloud", state.language))
-                }
-            }
-        }
-
-        // 5. FULL SHUTDOWN & EXIT BUTTON (New in v1.4)
-        Card(
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = Strings.t("exit_app", state.language),
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp,
-                    color = MaterialTheme.colorScheme.error
-                )
-                Text(
-                    text = Strings.t("exit_app_desc", state.language),
-                    fontSize = 12.sp,
-                    color = ext.textMuted
-                )
-                Button(
-                    onClick = onExitApp,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
-                    ),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.ExitToApp, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(Strings.t("exit_app", state.language), fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-    }
-}
