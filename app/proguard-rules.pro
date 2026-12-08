@@ -1,0 +1,3 @@
+-keep class com.mayak.radar.model.** { *; }
+-dontwarn okhttp3.**
+-dontwarn okio.**

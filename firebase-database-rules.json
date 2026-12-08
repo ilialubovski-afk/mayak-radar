@@ -1,0 +1,22 @@
+{
+  "rules": {
+    "signals": {
+      ".read": true,
+      "$signalId": {
+        ".write": true,
+        ".validate": "!newData.exists() || (newData.hasChildren(['id', 'senderId', 'category', 'expiresAtMillis']) && newData.child('customText').val().length <= 160)"
+      }
+    },
+    "rooms": {
+      "$roomId": {
+        ".read": true,
+        ".write": true,
+        "messages": {
+          "$msgId": {
+            ".validate": "!newData.exists() || (newData.hasChildren(['id', 'senderId', 'timestampMillis']) && newData.child('text').val().length <= 300)"
+          }
+        }
+      }
+    }
+  }
+}
