@@ -41,12 +41,26 @@ class AppPreferences(context: Context) {
         set(value) = prefs.edit().putBoolean("mesh_only", value == NetworkMode.MESH_ONLY).apply()
 
     var firebaseDbUrl: String
-        get() = prefs.getString("firebase_db_url", "") ?: ""
-        set(value) = prefs.edit().putString("firebase_db_url", value.trim().trimEnd('/')).apply()
+        get() = prefs.getString("firebase_db_url", DEFAULT_FIREBASE_DB_URL)
+            ?.trim()
+            ?.trimEnd('/')
+            ?.ifBlank { DEFAULT_FIREBASE_DB_URL }
+            ?: DEFAULT_FIREBASE_DB_URL
+        set(value) {
+            val clean = value.trim().trimEnd('/').ifBlank { DEFAULT_FIREBASE_DB_URL }
+            prefs.edit().putString("firebase_db_url", clean).apply()
+        }
 
     var webQrBaseUrl: String
-        get() = prefs.getString("web_qr_base_url", "") ?: ""
-        set(value) = prefs.edit().putString("web_qr_base_url", value.trim()).apply()
+        get() = prefs.getString("web_qr_base_url", DEFAULT_WEB_QR_BASE_URL)
+            ?.trim()
+            ?.trimEnd('/')
+            ?.ifBlank { DEFAULT_WEB_QR_BASE_URL }
+            ?: DEFAULT_WEB_QR_BASE_URL
+        set(value) {
+            val clean = value.trim().trimEnd('/').ifBlank { DEFAULT_WEB_QR_BASE_URL }
+            prefs.edit().putString("web_qr_base_url", clean).apply()
+        }
 
     var qrPlateNumber: String
         get() = prefs.getString("qr_plate", "A 777 MP 123") ?: "A 777 MP 123"
@@ -63,4 +77,9 @@ class AppPreferences(context: Context) {
     var qrContactValue: String
         get() = prefs.getString("qr_contact_value", "+79000000000") ?: "+79000000000"
         set(value) = prefs.edit().putString("qr_contact_value", value).apply()
+
+    companion object {
+        const val DEFAULT_FIREBASE_DB_URL = "https://mayak-radar-default-rtdb.europe-west1.firebasedatabase.app"
+        const val DEFAULT_WEB_QR_BASE_URL = "https://ilialubovski-afk.github.io/mayak-radar"
+    }
 }
